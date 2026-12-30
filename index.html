@@ -66,6 +66,9 @@
                     <i data-lucide="help-circle" class="w-4 h-4"></i>
                     كيف يعمل؟
                 </button>
+                <button id="mobile-settings-toggle" class="mobile-only-btn" type="button" aria-label="الإعدادات">
+                ⚙️ <span>الإعدادات</span>
+            </button>
 
                 <!-- زر تبديل الوضع -->
                 <button id="theme-toggle" class="theme-toggle" title="تبديل الوضع">
@@ -86,16 +89,20 @@
         <aside class="sidebar">
 
             <!-- بطاقة إعدادات المزامنة -->
+             <div class="mobile-sidebar-header">
+                <span>⚙️ الإعدادات والتصدير</span>
+                <button id="mobile-settings-close" type="button">✕ إغلاق</button>
+            </div>
             <div class="card settings-card">
                 <div class="card-header">
                     <i data-lucide="sliders" class="text-amber-500 w-5 h-5"></i>
-                    <h2 class="text-lg font-semibold">إعدادات المزامنة</h2>
+                    <h2 class="text-lg font-semibold">الإعدادات </h2>
                 </div>
                 <div class="card-body">
 
                     <!-- اختيار المصحف -->
                     <div class="space-y-2">
-                        <label class="text-[11px] font-bold text-muted uppercase tracking-widest">الرواية (المصحف)</label>
+                        <label class="text-[11px] font-bold text-muted uppercase tracking-widest">اختر الرواية </label>
                         <select id="mushaf-select">
                             <option value="">اختر الرواية...</option>
                         </select>
@@ -103,7 +110,7 @@
 
                     <!-- اختيار القارئ -->
                     <div class="space-y-2">
-                        <label class="text-[11px] font-bold text-muted uppercase tracking-widest">القارئ</label>
+                        <label class="text-[11px] font-bold text-muted uppercase tracking-widest">اختر القارئ</label>
                         <select id="reciter-select">
                             <option value="">اختر الرواية أولاً...</option>
                         </select>
@@ -111,7 +118,7 @@
 
                     <!-- اختيار السورة -->
                     <div class="space-y-2">
-                        <label class="text-[11px] font-bold text-muted uppercase tracking-widest">السورة</label>
+                        <label class="text-[11px] font-bold text-muted uppercase tracking-widest">اختر السورة</label>
                         <select id="surah-select">
                             <option value="">اختر السورة...</option>
                         </select>
@@ -143,13 +150,30 @@
 
                     <!-- لوحة المحلي -->
                     <div id="panel-local" class="hidden space-y-2">
-                        <label for="local-audio-file"
-                            class="border-2 border-dashed border-2 rounded-xl p-4 text-center transition-all cursor-pointer block"
-                            style="border-color: var(--border-color);">
-                            <i data-lucide="upload" class="w-5 h-5 mx-auto text-amber-500 mb-2"></i>
-                            <p class="text-xs">اختر ملف صوتي من جهازك</p>
-                            <input type="file" id="local-audio-file" class="hidden" accept="audio/*">
-                        </label>
+                        <div class="border-2 border-dashed rounded-xl p-4 text-center" style="border-color: var(--border-color);">
+                            <i data-lucide="folder" class="w-6 h-6 mx-auto text-amber-500 mb-2"></i>
+                            <p class="text-xs font-bold mb-1">التطبيق يبحث تلقائياً في:</p>
+                            <code class="text-[10px] text-amber-600 block mt-2 bg-slate-100 p-2 rounded" dir="ltr">
+                                audio/{الرواية}/{القارئ}/{السورة}.mp3
+                            </code>
+                            <p class="text-[10px] text-slate-500 mt-2">
+                                ضع ملفاتك في هذا المجلد ثم اختر السورة
+                            </p>
+                        </div>
+                        
+                        <!-- اختياري: رفع ملف إذا لم يكن موجوداً -->
+                        <details class="text-xs">
+                            <summary class="cursor-pointer text-slate-500 hover:text-amber-500">
+                                أو ارفع ملفاً يدوياً (للاستخدام مرة واحدة)
+                            </summary>
+                            <label for="local-audio-file" 
+                                class="border-2 border-dashed rounded-xl p-3 text-center cursor-pointer block mt-2"
+                                style="border-color: var(--border-color);">
+                                <i data-lucide="upload" class="w-4 h-4 mx-auto text-slate-400 mb-1"></i>
+                                <p class="text-[10px]">اختر ملف</p>
+                                <input type="file" id="local-audio-file" class="hidden" accept="audio/*">
+                            </label>
+                        </details>
                     </div>
 
                     <!-- حالة التوقيتات -->
@@ -665,6 +689,7 @@
          ============================================================ -->
     <script src="js/reciters.js"></script>
     <script src="js/audio-urls.js"></script>
+    <script src="js/notifications.js"></script>
     <script src="js/server-client.js"></script>
     <script src="js/quran-loader.js"></script>
     <script src="js/alignment-viewer.js"></script>
@@ -676,6 +701,141 @@
         // Initialize Lucide icons
         lucide.createIcons();
     </script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const sidebar = document.querySelector('.sidebar');
+    const openBtn = document.getElementById('mobile-settings-toggle');
+    const closeBtn = document.getElementById('mobile-settings-close');
+
+    function closeMobileSettings() {
+        if (!sidebar) return;
+        sidebar.classList.remove('mobile-open');
+        
+        // إعادة رسم الأشرطة الخضراء بعد إغلاق نافذة الإعدادات واستقرار عرض الشاشة
+        setTimeout(() => {
+            if (typeof redrawSegments === 'function') {
+                redrawSegments();
+            } else if (window.showSegmentsBar && window.ViewerState?.audioDuration) {
+                window.showSegmentsBar(window.ViewerState.audioDuration);
+            }
+        }, 250);
+    }
+
+    if (openBtn && sidebar) {
+        openBtn.addEventListener('click', () => sidebar.classList.add('mobile-open'));
+    }
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', closeMobileSettings);
+    }
+
+    if (sidebar) {
+        sidebar.addEventListener('click', (e) => {
+            const btn = e.target.closest('button');
+            if (!btn) return;
+
+            const btnText = btn.textContent.trim();
+            if (
+                btnText.includes('عرض التوقيتات') || 
+                btnText.includes('توليد التوقيتات') ||
+                btn.id === 'view-timings-btn' || 
+                btn.id === 'generate-timings-btn'
+            ) {
+                // ننتظر 300ms لبدء تحميل التوقيتات ثم نغلق النافذة ونعيد الرسم
+                setTimeout(closeMobileSettings, 300);
+            }
+        });
+    }
+
+    // إعادة رسم الأشرطة تلقائياً عند تدوير الهاتف أو تغيير مقاس الشاشة
+    window.addEventListener('resize', () => {
+        if (typeof redrawSegments === 'function') {
+            redrawSegments();
+        }
+    });
+});
+</script>
+<script>
+// تمرير شريط الأشرطة تلقائياً لإبقاء الآية الحالية ظاهرة في وسط الشاشة على الهاتف
+setInterval(() => {
+    if (window.innerWidth > 768) return;
+    const track = document.querySelector('.segments-track');
+    const activeSeg = document.querySelector('.segment.active, .segment[style*="fbbf24"], .segment[style*="gold"]');
+    if (track && activeSeg) {
+        activeSeg.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+}, 600);
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const STORAGE_KEY = 'mozamana_last_selection';
+
+    // البحث عن عناصر القوائم المنسدلة (الرواية، القارئ، السورة)
+    const mushafSelect = document.getElementById('mushaf-select') || document.querySelector('select[id*="mushaf"]');
+    const reciterSelect = document.getElementById('reciter-select') || document.querySelector('select[id*="reciter"]');
+    const surahSelect = document.getElementById('surah-select') || document.querySelector('select[id*="surah"]');
+
+    if (!mushafSelect || !reciterSelect || !surahSelect) return;
+
+    // 1. دالة لحفظ الاختيار الحالي في ذاكرة الهاتف/المتصفح
+    function saveCurrentSelection() {
+        const data = {
+            mushaf: mushafSelect.value,
+            reciter: reciterSelect.value,
+            surah: surahSelect.value
+        };
+        if (data.mushaf) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+    }
+
+    // الاستماع لأي تغيير يقوم به المستخدم
+    mushafSelect.addEventListener('change', saveCurrentSelection);
+    reciterSelect.addEventListener('change', saveCurrentSelection);
+    surahSelect.addEventListener('change', saveCurrentSelection);
+
+    // 2. استعادة الاختيارات المحفوظة بالترتيب عند فتح التطبيق
+    const savedRaw = localStorage.getItem(STORAGE_KEY);
+    if (!savedRaw) return;
+
+    try {
+        const saved = JSON.parse(savedRaw);
+
+        // ننتظر لحظة قصيرة ليتأكد التطبيق من تعبئة قوائم المصاحف والسور أولاً
+        setTimeout(() => {
+            // الخطوة أ: اختيار الرواية وتفعيل حدث التغيير لتحديث قائمة القراء تلقائياً
+            if (saved.mushaf && Array.from(mushafSelect.options).some(o => o.value === saved.mushaf)) {
+                mushafSelect.value = saved.mushaf;
+                mushafSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            // الخطوة ب: بعد تحديث قائمة القراء، نختار القارئ المحفوظ
+            setTimeout(() => {
+                if (saved.reciter && Array.from(reciterSelect.options).some(o => o.value === saved.reciter)) {
+                    reciterSelect.value = saved.reciter;
+                    reciterSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+
+                // الخطوة ج: اختيار السورة المحفوظة وتحديث حالة التوقيتات
+                if (saved.surah && Array.from(surahSelect.options).some(o => o.value === saved.surah)) {
+                    surahSelect.value = saved.surah;
+                    surahSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }, 150);
+        }, 200);
+
+    } catch (e) {
+        console.warn('تعذر استعادة الاختيار السابق:', e);
+    }
+});
+</script>
+
+
+
+
+
+
 
 </body>
 
