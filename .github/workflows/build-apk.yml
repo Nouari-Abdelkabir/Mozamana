@@ -33,11 +33,12 @@ jobs:
           mkdir -p www
           cp -r index.html css js data font alignments icon.png www/ 2>/dev/null || true
 
-      - name: 5. تثبيت Capacitor وإضافات الملفات والمشاركة
+      - name: 5. تثبيت Capacitor وإضافات الملفات والمشاركة (إصدار 6 المستقر)
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem @capacitor/share @capacitor/assets
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/filesystem@6 @capacitor/share@6 @capacitor/assets
           npx cap add android
+
 
       - name: 6. توليد أيقونة Mozamana الحقيقية للأندرويد
         run: |
