@@ -1214,3 +1214,467 @@ button {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
 }
+
+
+/* ============================================================
+   📱 تحسينات واجهة الهاتف والتطبيق (APK) — تُضاف في نهاية الملف
+   ============================================================ */
+@media (max-width: 768px) {
+    /* 1. تحسين الارتفاع العام واستخدام dvh لتجنب شريط المتصفح/النظام */
+    body {
+        min-height: 100dvh;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .main-header {
+        padding: 6px 12px;
+        height: 48px;
+    }
+
+    /* 2. ضبط الشبكة الرئيسية والمساحة السفلية الكافية لمشغل الصوت */
+    .main-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 8px;
+        padding-bottom: calc(250px + env(safe-area-inset-bottom, 16px));
+    }
+
+    /* 3. القسم الجانبي (الإعدادات والتصدير) يصبح في الأعلى بشكل مدمج */
+    .sidebar {
+        position: static;
+        height: auto;
+        max-height: none;
+        gap: 8px;
+    }
+
+    .settings-card .card-body,
+    .export-card .card-body {
+        padding: 10px;
+        gap: 8px;
+    }
+
+    /* تكبير حقول الإدخال والقوائم المنسدلة لتسهيل اللمس ومنع التكبير التلقائي */
+    input, select, textarea {
+        font-size: 16px !important;
+        padding: 10px 12px;
+        min-height: 44px;
+    }
+
+    .btn-primary, .btn-secondary {
+        min-height: 42px;
+        padding: 8px 14px;
+        font-size: 14px;
+    }
+
+    /* 4. منطقة عرض النص القرآني */
+    .quran-display {
+        min-height: 45dvh;
+        max-height: 60dvh;
+    }
+
+    .quran-card .card-body {
+        padding: 16px 14px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #quran-content {
+        font-size: 24px;
+        line-height: 2.1;
+    }
+
+    .quran-ayah {
+        padding: 6px 4px;
+        margin-bottom: 0.6rem;
+    }
+
+    /* 5. مشغل الصوت المثبت في الأسفل — مهيأ للمس السريع */
+    .audio-section {
+        padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+        border-top-width: 2px;
+    }
+
+    .audio-card {
+        padding: 4px;
+        gap: 6px;
+    }
+
+    /* شريط التقسيمات والـ Waveform */
+    .waveform-wrapper {
+        gap: 6px;
+        min-height: 50px;
+    }
+
+    #waveform {
+        height: 42px;
+    }
+
+    .segments-bar {
+        min-height: 52px;
+        padding: 6px 2px;
+    }
+
+    .segments-track {
+        min-height: 42px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .segment {
+        height: 42px;
+        min-width: 18px; /* ضمان سهولة لمس الآيات القصيرة */
+    }
+
+    .zoom-controls {
+        padding: 3px;
+        gap: 2px;
+    }
+
+    .zoom-btn {
+        width: 32px;
+        height: 32px;
+    }
+
+    /* 6. أزرار التحكم والقطع — تكبيرها لتناسب الإبهام */
+    .player-controls-row {
+        gap: 6px;
+        padding: 2px 0;
+        justify-content: space-between;
+    }
+
+    .btn-play {
+        width: 42px;
+        height: 42px;
+    }
+
+    .btn-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+    .btn-compact {
+        height: 40px;
+        padding: 0 14px;
+        font-size: 13px;
+        border-radius: 10px;
+    }
+
+    /* إظهار نص أزرار "معاينة" و "اقطع" على الهاتف لأهميتها */
+    .btn-compact span {
+        display: inline !important;
+    }
+
+    .btn-cut {
+        padding: 0 18px;
+        font-weight: 700;
+    }
+
+    .player-time {
+        font-size: 11px;
+        min-width: 36px;
+    }
+
+    /* 7. شريط معاينة الآية الحالية */
+    .ayah-preview-bar {
+        height: auto;
+        min-height: 48px;
+        padding: 4px 8px;
+    }
+
+    .ayah-info {
+        font-size: 11px;
+    }
+
+    .ayah-text-preview {
+        font-size: 16px;
+        line-height: 1.6;
+    }
+
+    .btn-start-timing {
+        height: 44px;
+        font-size: 14px;
+    }
+
+    /* 8. تحسين النوافذ المنبثقة وقائمة السرعة */
+    .speed-option {
+        padding: 10px 16px;
+        font-size: 14px;
+    }
+
+    #tour-popup {
+        width: calc(100vw - 24px);
+        left: 12px !important;
+        right: 12px !important;
+    }
+}
+
+/* تعديلات إضافية للشاشات الصغيرة جداً (أقل من 400px) */
+@media (max-width: 400px) {
+    .player-controls-row {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .player-progress-wrapper {
+        order: -1;
+        flex-basis: 100%;
+        margin-bottom: 4px;
+    }
+
+    .divider {
+        display: none;
+    }
+
+    .btn-cut {
+        flex: 1;
+        justify-content: center;
+    }
+}
+/* إظهار أرقام الآيات بأناقة داخل الأشرطة على الحاسوب والهاتف */
+.segment {
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 11px;
+    font-weight: bold;
+    font-family: var(--font-ui);
+    user-select: none;
+    overflow: hidden;
+    text-overflow: clip;
+    white-space: nowrap;
+}
+
+/* ============================================================
+   📱 نظام الإعدادات المنبثقة وتحسينات الهاتف — في نهاية الملف
+   ============================================================ */
+
+/* إخفاء عناصر الهاتف على شاشة الحاسوب */
+.mobile-only-btn,
+.mobile-sidebar-header {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    /* 1. زر الإعدادات في الشريط العلوي */
+    .mobile-only-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--primary);
+        color: #ffffff;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        margin-right: 8px;
+        box-shadow: 0 2px 8px var(--primary-glow);
+    }
+
+    /* 2. تحويل القائمة الجانبية إلى نافذة منبثقة تغطي الشاشة عند الفتح */
+    .sidebar {
+        display: none !important; /* مخفية افتراضياً على الهاتف */
+    }
+
+    .sidebar.mobile-open {
+        display: flex !important;
+        flex-direction: column;
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 9999 !important;
+        background: var(--bg-main) !important;
+        padding: 12px !important;
+        padding-bottom: calc(24px + env(safe-area-inset-bottom, 16px)) !important;
+        overflow-y: auto !important;
+        max-height: 100dvh !important;
+        animation: fadeIn 0.2s ease;
+    }
+
+    .mobile-sidebar-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        margin-bottom: 10px;
+        font-weight: bold;
+        font-size: 15px;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+    #mobile-settings-close {
+        background: rgba(239, 68, 68, 0.15);
+        color: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: bold;
+    }
+
+    /* 3. استغلال كامل الشاشة لعرض النص القرآني */
+    .main-grid {
+        grid-template-columns: 1fr !important;
+        padding: 8px !important;
+        padding-bottom: calc(210px + env(safe-area-inset-bottom, 10px)) !important;
+        min-height: calc(100dvh - 50px) !important;
+    }
+
+    .quran-display {
+        grid-column: 1 !important;
+        min-height: calc(100dvh - 270px) !important;
+        max-height: calc(100dvh - 270px) !important;
+    }
+
+    .quran-card .card-body {
+        padding: 16px 12px !important;
+    }
+
+    #quran-content {
+        font-size: 24px !important;
+        line-height: 2.1 !important;
+    }
+
+    /* 4. تحسين أزرار مشغل الصوت للمس */
+    .audio-section {
+        padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px !important;
+    }
+
+    .btn-play {
+        width: 40px !important;
+        height: 40px !important;
+    }
+
+    .btn-compact {
+        height: 38px !important;
+        padding: 0 12px !important;
+        font-size: 12px !important;
+    }
+
+    .btn-compact span {
+        display: inline !important;
+    }
+
+    .btn-cut {
+        padding: 0 16px !important;
+    }
+
+    /* 5. تكبير الحقول داخل نافذة الإعدادات لسهولة اللمس */
+    .sidebar.mobile-open select,
+    .sidebar.mobile-open input {
+        font-size: 16px !important;
+        min-height: 44px;
+    }
+}
+/* ضمان ظهور الأشرطة الخضراء وعدم انكماشها */
+.segments-track {
+    min-width: 100% !important;
+}
+
+.segment {
+    flex-shrink: 0 !important;
+    min-width: 12px;
+}
+/* ============================================================
+   📊 تحسين شريط التقسيمات للمس السهل على الهاتف
+   ============================================================ */
+@media (max-width: 768px) {
+    .segments-bar {
+        padding: 4px !important;
+        min-height: 54px !important;
+        overflow: hidden !important;
+    }
+
+    .segments-track {
+        display: flex !important;
+        flex-direction: row-reverse !important;
+        align-items: center !important;
+        gap: 3px !important;
+        min-height: 44px !important;
+        width: 100% !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        padding: 0 6px !important;
+    }
+}
+
+
+        .segment {
+        height: 44px !important;
+        border-radius: 6px !important;
+        flex-shrink: 0 !important;
+        font-size: 11px;
+        font-weight: bold;
+        color: rgba(255, 255, 255, 0.95);
+    }
+
+
+    /* تمييز الآية الحالية بوضوح على الهاتف */
+    .segment.active,
+    .segment[style*="gold"],
+    .segment[style*="yellow"] {
+        min-width: 36px !important;
+        border: 2px solid #fbbf24 !important;
+        transform: scaleY(1.06);
+        z-index: 5;
+    }
+/* ============================================================
+   ✂️ إبراز زر "اقطع هنا" و "معاينة" مناصفةً في صف مستقل على الهاتف
+   ============================================================ */
+@media (max-width: 768px) {
+    /* السماح بالتفاف الأزرار في صف التحكم إلى صفين مرتبين */
+    .player-controls-row {
+        flex-wrap: wrap !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        overflow-x: visible !important;
+    }
+
+    /* إخفاء الفواصل العمودية على الهاتف لتوفير المساحة */
+    .player-controls-row .divider {
+        display: none !important;
+    }
+
+    /* جعل شريط التقدم مرناً في الصف الأول مع أزرار التشغيل */
+    .player-progress-wrapper {
+        min-width: 60px !important;
+        flex: 1 1 auto !important;
+    }
+
+    /* وضع زر "اقطع هنا" وزر "معاينة" في صف مستقل مناصفةً (50% لكل زر) */
+    #cut-btn,
+    #preview-btn {
+        flex: 1 1 46% !important; /* مناصفة بالتساوي */
+        height: 44px !important;
+        justify-content: center !important;
+        font-size: 14px !important;
+        font-weight: bold !important;
+        border-radius: 10px !important;
+        margin-top: 2px !important;
+    }
+
+    /* تمييز زر "اقطع هنا" بلون أحمر/برتقالي واضح وجذاب */
+    #cut-btn {
+        background: linear-gradient(135deg, #dc2626, #ef4444) !important;
+        color: #ffffff !important;
+        box-shadow: 0 3px 10px rgba(239, 68, 68, 0.35) !important;
+    }
+
+    /* تنسيق شريط إلغاء المعاينة إذا كان ظاهراً */
+    #preview-mode-bar {
+        flex: 1 1 100% !important;
+        justify-content: center !important;
+        margin-top: 2px !important;
+    }
+
+    /* زيادة الهامش السفلي للنص القرآني قليلاً ليتناسب مع الصف الإضافي */
+    .main-grid {
+        padding-bottom: calc(255px + env(safe-area-inset-bottom, 10px)) !important;
+    }
+
+    .quran-display {
+        min-height: calc(100dvh - 315px) !important;
+        max-height: calc(100dvh - 315px) !important;
+    }
+}
