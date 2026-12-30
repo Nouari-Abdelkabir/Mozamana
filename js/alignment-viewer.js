@@ -239,16 +239,22 @@ async function initWavesurfer(audioUrl, isLocal = false) {
 // ============================================================
 // عرض شريط التقسيمات
 // ============================================================
-function showSegmentsBar(duration) {
+function showSegmentsBar(duration, forceRebuild = false) {
     const bar = document.getElementById('segments-bar');
     const track = document.getElementById('segments-track');
     const waveContainer = document.getElementById('waveform');
     
     if (!bar || !track) return;
-    
     if (waveContainer) waveContainer.classList.add('hidden');
     bar.classList.remove('hidden');
-    
+
+    // ✅ إذا كانت الأشرطة مرسومة مسبقاً لنفس العدد ولم نطلب إعادة البناء، حدّث التظليل فقط دون مسح!
+    const existingSegments = track.querySelectorAll('.segment');
+    if (!forceRebuild && TimingState.ayahs && existingSegments.length === TimingState.ayahs.length) {
+        updateActiveSegmentOnly();
+        return;
+    }
+    const savedScroll = track.scrollLeft; // حفظ مكان التمرير الحالي قبل التحديث
     track.innerHTML = '';
     
     // ✅ إذا لم تكن هناك توقيتات
@@ -270,50 +276,64 @@ function showSegmentsBar(duration) {
     console.log(`📊 مجموع المدد: ${totalDuration.toFixed(2)}s`);
     
     // ✅ ارسم كل شريط
+        // ✅ تحديد وضع الهاتف أم الحاسوب
+    const isMobile = window.innerWidth <= 768;
+    const pixelsPerSecond = 6; // 6 بكسل لكل ثانية يعطي توازناً ممتازاً على شاشة الهاتف
+
+    // ✅ ارسم كل شريط
     TimingState.ayahs.forEach((ayah, idx) => {
         const seg = document.createElement('div');
         seg.className = 'segment';
         seg.dataset.ayah = `آية ${ayah.ayah_number}`;
         seg.dataset.index = idx;
         
-        // ✅ استخدم flexGrow فقط
-        // في showSegmentsBar — استبدل الكتلة
-        const ayahDuration = ayah.end - ayah.start;
+        const ayahDuration = Math.max(0.5, ayah.end - ayah.start);
         const isCurrent = (idx === TimingState.currentIndex);
-        const effectiveGrow = isCurrent ? ayahDuration * zoomLevel : ayahDuration;
 
-        seg.style.flexGrow = `${effectiveGrow}`;
-        seg.style.flexBasis = '0';
-        seg.style.flexShrink = '1';
-        seg.style.minWidth = '0';
+        if (isMobile) {
+            // 📱 على الهاتف: عرض متناسق ومضغوط يظهر عدة آيات معاً
+            const dynamicZoom = isCurrent ? zoomLevel : 1;
+            const computedWidth = Math.max(24, Math.min(140, Math.round(ayahDuration * pixelsPerSecond * dynamicZoom)));
+            
+            seg.style.width = `${computedWidth}px`;
+            seg.style.minWidth = `${computedWidth}px`;
+            seg.style.flexShrink = '0';
+            seg.style.display = 'inline-flex';
+            seg.style.alignItems = 'center';
+            seg.style.justifyContent = 'center';
+            seg.textContent = ayah.ayah_number;
+        } else {
+            // 💻 على الحاسوب: إظهار الرقم داخل الشريط مع الحفاظ على النسبة والتناسب
+            const effectiveGrow = isCurrent ? ayahDuration * zoomLevel : ayahDuration;
+            seg.style.flexGrow = `${effectiveGrow}`;
+            seg.style.flexBasis = '0';
+            seg.style.flexShrink = '1';
+            seg.style.minWidth = '0';
+            const widthPercent = (ayahDuration / totalDuration) * 100;
+            seg.style.width = `${widthPercent}%`;
+            seg.style.display = 'inline-flex';
+            seg.style.alignItems = 'center';
+            seg.style.justifyContent = 'center';
+            seg.style.overflow = 'hidden';
+            seg.textContent = ayah.ayah_number;
+        }
 
-        // ✅ إطار ذهبي للشريط الحالي
+
         if (isCurrent) {
+            seg.classList.add('active'); // مهم للتعرف على الآية الحالية
             seg.style.outline = '2px solid #f59e0b';
             seg.style.outlineOffset = '-2px';
             seg.style.zIndex = '5';
         }
 
-        // ✅ استخدم width فقط
-        const widthPercent = (ayahDuration / totalDuration) * 100;
-        seg.style.width = `${widthPercent}%`;
-        seg.style.display = 'inline-block';   // ← بدل flex
         seg.style.marginRight = '1px';
-        seg.style.boxSizing = 'border-box';       // ← للسماح بالتمدد الصغير
+        seg.style.boxSizing = 'border-box';
         
-        // ✅ مثبّتة (مقطوعة) — أزرق
         if (ayah.fixed === true) {
-            seg.classList.add('cut');          // ← اسم جديد
-            console.log(`🔵 آية ${ayah.ayah_number} (${ayahDuration.toFixed(2)}s)`);
-        } else {
-            // ⚠️ لا widthPercent — استخدم ayahDuration
-            console.log(`🟢 آية ${ayah.ayah_number} (${ayahDuration.toFixed(2)}s)`);
+            seg.classList.add('cut');
         }
         
-        // النقر → انتقال للآية
         seg.onclick = () => {
-            console.log(`👆 نقر على القسم ${idx + 1}`);
-            
             if (ViewerState.simpleAudio) {
                 ViewerState.simpleAudio.currentTime = ayah.start;
                 ViewerState.simpleAudio.play();
@@ -326,6 +346,7 @@ function showSegmentsBar(duration) {
         
         track.appendChild(seg);
     });
+
     
     // ✅ أضف المؤشر
     const cursor = document.createElement('div');
@@ -333,9 +354,50 @@ function showSegmentsBar(duration) {
     cursor.id = 'segments-cursor';
     cursor.style.left = '0';
     track.appendChild(cursor);
+    // ✅ مرّر الشريط فوراً إلى الآية الحالية بعد الرسم
+     if (isMobile) {
+        track.scrollLeft = savedScroll; // استعادة المكان فوراً بدون قفز
+        scrollToCurrentSegment();       // ثم الانزلاق بنعومة للآية الجديدة
+    }
     
     console.log(`✅ تم رسم ${TimingState.ayahs.length} قسم`);
 }
+
+// ✅ تحديث الإطار الذهبي واللون الأزرق دون هدم الشريط (يمنع القفز للآية 1)
+function updateActiveSegmentOnly() {
+    const segments = document.querySelectorAll('.segment');
+    const isMobile = window.innerWidth <= 768;
+
+    segments.forEach((seg, idx) => {
+        const ayah = TimingState.ayahs[idx];
+        if (!ayah) return;
+
+        // تحديث حالة القطع (أخضر -> أزرق)
+        if (ayah.fixed === true) {
+            seg.classList.add('cut');
+        } else {
+            seg.classList.remove('cut');
+        }
+
+        // تحديث الإطار الذهبي للآية الحالية فقط
+        if (idx === TimingState.currentIndex) {
+            seg.classList.add('active');
+            seg.style.outline = '2px solid #f59e0b';
+            seg.style.outlineOffset = '-2px';
+            seg.style.zIndex = '5';
+        } else {
+            seg.classList.remove('active');
+            seg.style.outline = 'none';
+            seg.style.zIndex = '1';
+        }
+    });
+
+    // تمرير سلس للآية المختارة فقط عند النقر (وليس أثناء تصفحك اليدوي للشريط)
+    if (isMobile) {
+        scrollToCurrentSegment();
+    }
+}
+
 // ============================================================
 // تحديث مؤشر التقدم
 // ============================================================
@@ -346,7 +408,7 @@ function updateSegmentsCursor(currentTime, duration) {
     if (!cursor || !track || !TimingState.ayahs) return;
     
     const totalDuration = TimingState.ayahs.reduce((s, a) => s + (a.end - a.start), 0);
-    const trackWidth = track.offsetWidth;
+     const trackWidth = track.scrollWidth || track.offsetWidth;
     
     // ابحث عن الآية الحالية
     let offset = 0;
@@ -614,18 +676,20 @@ function zoomCurrentSegment(direction) {
 // تمرير الشريط الحالي للمركز
 // ============================================================
 function scrollToCurrentSegment() {
+    const track = document.getElementById('segments-track');
     const segments = document.querySelectorAll('.segment');
     const current = segments[TimingState.currentIndex];
     
-    if (current) {
-        current.scrollIntoView({
-            behavior: 'smooth',
-            block: 'nearest',
-            inline: 'center'
+    if (track && current) {
+        // حساب موضع الآية لوضعها في منتصف الشاشة تماماً
+        const targetScroll = current.offsetLeft - (track.clientWidth / 2) + (current.offsetWidth / 2);
+        track.scrollTo({
+            left: targetScroll,
+            behavior: 'smooth'
         });
-        console.log(`🎯 تم التمرير للآية ${TimingState.currentIndex + 1}`);
     }
 }
+
 
 // ============================================================
 // ربط أزرار الزوم

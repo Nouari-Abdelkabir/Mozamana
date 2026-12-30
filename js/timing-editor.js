@@ -392,9 +392,11 @@ function markDirtyAndSave() {
 // ✅ إعادة رسم الأقسام
 function redrawSegments() {
     if (window.showSegmentsBar && ViewerState.audioDuration) {
-        showSegmentsBar(ViewerState.audioDuration);
+        // نمرر true فقط إذا تغيرت أطوال الآيات (مثل القطع أو الزوم)
+        showSegmentsBar(ViewerState.audioDuration, true);
     }
 }
+
 
 async function saveTimingToServer() {
     if (!UIState.currentMushafId || !UIState.currentReciterId || !UIState.currentSurahNum) {
