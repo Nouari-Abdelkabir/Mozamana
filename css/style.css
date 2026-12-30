@@ -1454,3 +1454,102 @@ button {
         font-size: clamp(14px, 4vw, 17px) !important;
     }
 }
+/* ============================================================
+   ☀️ تحسين ألوان الوضع النهاري (مريح للعين ومستوحى من المصحف)
+   ============================================================ */
+body:not(.dark-mode) {
+    /* الألوان الأساسية */
+    --primary: #059669;
+    --primary-light: #10b981;
+    --primary-dark: #047857;
+    --primary-glow: rgba(5, 150, 105, 0.2);
+
+    --accent: #0d9488;
+    --accent-light: #14b8a6;
+    --accent-glow: rgba(13, 148, 136, 0.18);
+
+    /* الخلفيات الفاتحة والهادئة */
+    --bg-main: #eef2f6;              /* خلفية عامة رمادية مزرقة هادئة */
+    --bg-card: #ffffff;              /* بطاقات بيضاء نقية */
+    --bg-elevated: #e2e8f0;          /* خلفيات ثانوية متناسقة */
+    --bg-input: #f8fafc;             /* حقول الإدخال */
+    --bg-hover: rgba(5, 150, 105, 0.08);
+    --bg-active: rgba(5, 150, 105, 0.15);
+    --bg-quran: #fffdf7;             /* خلفية ورقية دافئة مريحة لقراءة القرآن */
+
+    /* النصوص الداكنة الواضحة */
+    --text-main: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+    --text-inverse: #ffffff;
+    --quran-text: #1e293b;
+
+    /* الحدود والظلال الناعمة */
+    --border-color: rgba(15, 23, 42, 0.12);
+    --border-color-strong: rgba(15, 23, 42, 0.22);
+    --border-color-primary: rgba(5, 150, 105, 0.35);
+
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+    --shadow-md: 0 4px 10px rgba(15, 23, 42, 0.1);
+    --shadow-lg: 0 10px 20px rgba(15, 23, 42, 0.12);
+}
+
+/* تحسين تباين مشغل الصوت والشريط العلوي في الوضع النهاري */
+body:not(.dark-mode) .main-header,
+body:not(.dark-mode) .audio-section {
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
+}
+
+body:not(.dark-mode) .ayah-preview-bar {
+    background: #fffdf7;
+    border: 1px solid rgba(5, 150, 105, 0.25);
+}
+
+body:not(.dark-mode) .zoom-controls,
+body:not(.dark-mode) .segments-bar {
+    background: #f1f5f9;
+    border: 1px solid rgba(15, 23, 42, 0.1);
+}
+/* ============================================================
+   🎨 إظهار كلمة "مزامنة" باللون الأخضر الزمردي في الوضع النهاري
+   ============================================================ */
+body:not(.dark-mode) .main-header h1,
+body:not(.dark-mode) .main-header .text-white {
+    color: #047857 !important; /* أخضر زمردي داكن وواضح */
+}
+/* ============================================================
+   🔴 جعل اللوغو فقط دائرياً وأحمر (مع استثناء جميع الأزرار)
+   ============================================================ */
+.main-header img,
+.main-header div[class*="bg-amber"],
+.main-header div[class*="from-amber"],
+.main-header div[class*="bg-orange"],
+.main-header div[class*="bg-emerald"] {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    max-width: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    border-radius: 50% !important; /* دائري بالكامل */
+    background: linear-gradient(135deg, #dc2626, #ef4444) !important; /* لون أحمر */
+    color: #ffffff !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35) !important;
+}
+
+.main-header div[class*="bg-amber"] svg,
+.main-header div[class*="from-amber"] svg,
+.main-header div[class*="bg-orange"] svg,
+.main-header div[class*="bg-emerald"] svg {
+    width: 17px !important;
+    height: 17px !important;
+    color: #ffffff !important;
+}
+
