@@ -136,8 +136,10 @@ async function exportAlignment(surahNum, mushafId, reciterId) {
         return { status: 'error', message: 'لا توجد توقيتات' };
     }
 
+    // داخل دالة exportAlignment في js/server-client.js:
     const surahPadded = String(surahNum).padStart(3, '0');
-    const fileName = `${mushafId}_${reciterId}_${surahPadded}.json`;
+    const fileName = `${surahPadded}.json`; // ✅ ينزل باسم 002.json مباشرة بدون أي حروف غريبة
+
     const json = JSON.stringify(result.data, null, 2);
 
     // 📱 إذا كان داخل تطبيق Capacitor APK: احفظ الملف في مجلد Documents وافتح المشاركة
@@ -222,12 +224,19 @@ async function verifyAudioUrl(url) {
 // 7. حفظ في مجلد (يعمل محلياً على الحاسوب والهاتف لجميع المستخدمين)
 // ============================================================
 async function saveToFolder(surahNum, mushafId, reciterId) {
-    // على الهاتف أو الويب العام: يقوم بتصدير وحفظ الملف مباشرة في جهاز المستخدم
+    // 📱 على الهاتف أو الويب العام: يقوم بتصدير وحفظ الملف مباشرة باسم 002.json
     if (IS_MOBILE_APP) {
-        return await exportAlignment(surahNum, mushafId, reciterId);
+        const res = await exportAlignment(surahNum, mushafId, reciterId);
+        if (res.status === 'exported') {
+            return { 
+                status: 'saved', 
+                path: res.path || `${String(surahNum).padStart(3, '0')}.json (في مجلد التنزيلات أو المستندات)` 
+            };
+        }
+        return res;
     }
 
-    // على الحاسوب المحلي (Python Server)
+    // 💻 على الحاسوب المحلي (Python Server): يبقى كما هو 100%
     const result = await fetchAlignment(surahNum, mushafId, reciterId);
     if (result.status !== 'found') {
         return { status: 'error', message: 'لا توجد توقيتات' };
@@ -238,6 +247,7 @@ async function saveToFolder(surahNum, mushafId, reciterId) {
         path: `alignments/${mushafId}/${reciterId}/${String(surahNum).padStart(3, '0')}.json`
     };
 }
+
 
 // ============================================================
 // تصدير الدوال
