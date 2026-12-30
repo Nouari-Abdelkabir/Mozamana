@@ -219,17 +219,20 @@ async function verifyAudioUrl(url) {
 }
 
 // ============================================================
-// 7. حفظ في مجلد الهاتف أو الحاسوب
+// 7. حفظ في مجلد (يعمل محلياً على الحاسوب والهاتف لجميع المستخدمين)
 // ============================================================
 async function saveToFolder(surahNum, mushafId, reciterId) {
+    // على الهاتف أو الويب العام: يقوم بتصدير وحفظ الملف مباشرة في جهاز المستخدم
     if (IS_MOBILE_APP) {
         return await exportAlignment(surahNum, mushafId, reciterId);
     }
 
+    // على الحاسوب المحلي (Python Server)
     const result = await fetchAlignment(surahNum, mushafId, reciterId);
     if (result.status !== 'found') {
         return { status: 'error', message: 'لا توجد توقيتات' };
     }
+
     return {
         status: 'saved',
         path: `alignments/${mushafId}/${reciterId}/${String(surahNum).padStart(3, '0')}.json`
