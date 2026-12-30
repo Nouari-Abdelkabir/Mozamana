@@ -222,9 +222,18 @@
                 </div>
             </div>
 
-            
+             <div id="apk-download-card" class="card p-3 mt-2 border border-emerald-500/30 bg-emerald-500/5 rounded-xl">
+            <a href="https://github.com/Nouari-Abdelkabir/Mozamana/releases/download/v1.0.8/Mozamana.apk" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm py-2.5 px-4 rounded-lg shadow-md flex items-center justify-center gap-2 transition-all">
+                <span>📱</span>
+                <span>تحميل تطبيق الأندرويد (APK)</span>
+            </a>
+        </div>
 
         </aside>
+       
 
         <!-- ============================================
              قسم عرض النص القراني
@@ -701,6 +710,16 @@
         // Initialize Lucide icons
         lucide.createIcons();
     </script>
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // إخفاء زر تحميل الـ APK إذا كان المستخدم داخل تطبيق الأندرويد المثبت بالفعل
+        if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+            const dlCard = document.getElementById('apk-download-card');
+            if (dlCard) dlCard.style.display = 'none';
+        }
+    });
+    </script>
+
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
