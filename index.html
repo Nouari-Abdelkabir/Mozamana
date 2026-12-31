@@ -245,7 +245,17 @@
                         <i data-lucide="book-open" class="text-amber-500 w-5 h-5"></i>
                         <h2 class="font-semibold">عرض النص القراني</h2>
                     </div>
+
                     <div class="flex gap-2">
+                       <button id="next-uncut-surah-btn" 
+    style="display: none;"
+    class="bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow transition-all flex items-center gap-1"
+    title="الانتقال للسورة التالية غير المزامنة">
+    <span>⏭️</span>
+    <span id="next-uncut-label">السورة التالية</span>
+</button>
+
+
                         <button id="top-play-pause-btn"
                             class="hidden p-2 rounded-lg hover:bg-amber-500/10 transition-colors"
                             title="تشغيل/إيقاف">
@@ -849,6 +859,131 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 </script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const content = document.getElementById('quran-content');
+    const zoomInBtn = document.getElementById('zoom-in-btn');
+    const zoomOutBtn = document.getElementById('zoom-out-btn');
+
+    if (!content) return;
+
+    // استعادة حجم الخط المحفوظ أو تعيين الحجم الافتراضي حسب الجهاز
+    let currentFontSize = parseInt(localStorage.getItem('mozamana_font_size')) || (window.innerWidth <= 768 ? 24 : 42);
+    content.style.setProperty('font-size', `${currentFontSize}px`, 'important');
+
+    if (zoomInBtn) {
+        zoomInBtn.onclick = (e) => {
+            e.preventDefault();
+            currentFontSize = Math.min(72, currentFontSize + 2);
+            content.style.setProperty('font-size', `${currentFontSize}px`, 'important');
+            localStorage.setItem('mozamana_font_size', currentFontSize);
+        };
+    }
+
+    if (zoomOutBtn) {
+        zoomOutBtn.onclick = (e) => {
+            e.preventDefault();
+            currentFontSize = Math.max(16, currentFontSize - 2);
+            content.style.setProperty('font-size', `${currentFontSize}px`, 'important');
+            localStorage.setItem('mozamana_font_size', currentFontSize);
+        };
+    }
+});
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const nextBtn = document.getElementById('next-uncut-surah-btn');
+    const nextLabel = document.getElementById('next-uncut-label');
+    const surahSelect = document.getElementById('surah-select');
+
+    if (!nextBtn || !surahSelect) return;
+
+    async function isSurahCompletelyCut(surahNum, mushafId, reciterId) {
+        if (typeof fetchAlignment !== 'function') return false;
+        const res = await fetchAlignment(surahNum, mushafId, reciterId);
+        if (res.status !== 'found' || !res.data || !Array.isArray(res.data.ayahs) || res.data.ayahs.length === 0) {
+            return false;
+        }
+        return res.data.ayahs.every(a => a.manually_verified === true);
+    }
+
+    async function findNextUncutSurah() {
+        const mushafId = window.UIState?.currentMushafId || document.getElementById('mushaf-select')?.value;
+        const reciterId = window.UIState?.currentReciterId || document.getElementById('reciter-select')?.value;
+        const currentSurah = parseInt(window.UIState?.currentSurahNum || surahSelect.value) || 0;
+
+        if (!mushafId || !reciterId) {
+            nextBtn.style.display = 'none';
+            return null;
+        }
+
+        for (let offset = 1; offset <= 114; offset++) {
+            const candidate = ((currentSurah - 1 + offset) % 114) + 1;
+            const completed = await isSurahCompletelyCut(candidate, mushafId, reciterId);
+            if (!completed) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    async function refreshNextUncutButton() {
+        const nextSurah = await findNextUncutSurah();
+        if (nextSurah) {
+            const surahObj = (window.UIState?.surahsData || []).find(s => s.number === nextSurah);
+            const name = surahObj ? surahObj.nameArabic : `سورة ${nextSurah}`;
+            if (nextLabel) nextLabel.textContent = ` ${nextSurah}. ${name}`;
+            nextBtn.dataset.targetSurah = nextSurah;
+            nextBtn.style.display = 'inline-flex';
+        } else {
+            nextBtn.style.display = 'none';
+        }
+    }
+
+    nextBtn.addEventListener('click', async () => {
+        const targetSurah = nextBtn.dataset.targetSurah;
+        if (!targetSurah) return;
+
+        nextBtn.disabled = true;
+        if (nextLabel) nextLabel.textContent = 'جاري التحميل...';
+
+        surahSelect.value = targetSurah;
+        surahSelect.dispatchEvent(new Event('change', { bubbles: true }));
+
+        setTimeout(() => {
+            const loadBtn = document.getElementById('load-alignment-btn');
+            const genBtn = document.getElementById('generate-alignment-btn');
+
+            if (loadBtn) {
+                loadBtn.click();
+            } else if (genBtn) {
+                setTimeout(() => {
+                    document.getElementById('generate-alignment-btn')?.click();
+                }, 900);
+            }
+
+            nextBtn.disabled = false;
+            setTimeout(refreshNextUncutButton, 1200);
+        }, 500);
+    });
+
+    document.getElementById('mushaf-select')?.addEventListener('change', () => setTimeout(refreshNextUncutButton, 400));
+    document.getElementById('reciter-select')?.addEventListener('change', () => setTimeout(refreshNextUncutButton, 400));
+    surahSelect.addEventListener('change', () => setTimeout(refreshNextUncutButton, 400));
+
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('#cut-btn') || e.target.closest('#save-now-btn') || e.target.closest('#load-alignment-btn')) {
+            setTimeout(refreshNextUncutButton, 600);
+        }
+    });
+
+    // ✅ تشغيل الفحص تلقائياً فور فتح الصفحة واستعادة الاختيار السابق
+    setTimeout(refreshNextUncutButton, 800);
+});
+</script>
+
+
+
 
 
 
