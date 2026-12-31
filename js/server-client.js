@@ -15,17 +15,46 @@ function getStorageKey(mushafId, reciterId, surahPadded) {
     return `mozamana_align_${mushafId}_${reciterId}_${surahPadded}`;
 }
 
+
 // ============================================================
-// 1. جلب توقيتات موجودة
+// 1. جلب توقيتات موجودة (يقرأ من مجلد الهاتف + الذاكرة + المدمج)
 // ============================================================
 async function fetchAlignment(surahNum, mushafId, reciterId) {
     const surahPadded = String(surahNum).padStart(3, '0');
 
-    // 📱 وضع الهاتف (APK): الجلب من الذاكرة المحلية أولاً ثم من الملفات المدمجة
+    // 📱 وضع الهاتف (APK) أو الويب
     if (IS_MOBILE_APP) {
         const key = getStorageKey(mushafId, reciterId, surahPadded);
-        const localData = localStorage.getItem(key);
 
+        // 1. إذا كان داخل تطبيق APK: ابحث أولاً في مجلد الهاتف الفعلي (Documents أو DATA)
+        if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
+            const { Filesystem } = window.Capacitor.Plugins;
+            const baseFolder = localStorage.getItem('mozamana_custom_folder') || 'Mozamana/alignments';
+            const fullPath = `${baseFolder}/${mushafId}/${reciterId}/${surahPadded}.json`;
+
+            for (const dir of ['DOCUMENTS', 'DATA']) {
+                try {
+                    const fileRes = await Filesystem.readFile({
+                        path: fullPath,
+                        directory: dir,
+                        encoding: 'utf8'
+                    });
+
+                    if (fileRes && fileRes.data) {
+                        const parsedData = JSON.parse(fileRes.data);
+                        // مزامنة الملف المقروء مع ذاكرة التطبيق الداخلية لسرعة الوصول
+                        localStorage.setItem(key, JSON.stringify(parsedData));
+                        console.log(`📂 تم التعرف على الملف من مجلد الهاتف (${dir}): ${fullPath}`);
+                        return { status: 'found', data: parsedData, source: 'phoneFolder' };
+                    }
+                } catch (e) {
+                    // الملف غير موجود في هذا المسار، ننتقل للمحاولة التالية
+                }
+            }
+        }
+
+        // 2. البحث في ذاكرة التطبيق الداخلية (localStorage)
+        const localData = localStorage.getItem(key);
         if (localData) {
             try {
                 return { status: 'found', data: JSON.parse(localData), source: 'localStorage' };
@@ -34,7 +63,7 @@ async function fetchAlignment(surahNum, mushafId, reciterId) {
             }
         }
 
-        // إذا لم يعدّلها المستخدم بعد، ابحث في مجلد alignments المدمج مع التطبيق
+        // 3. البحث في مجلد alignments المدمج داخل التطبيق
         try {
             const embeddedUrl = `alignments/${mushafId}/${reciterId}/${surahPadded}.json`;
             const response = await fetch(embeddedUrl);
