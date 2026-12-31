@@ -243,7 +243,7 @@ body {
 }
 
 #quran-content {
-    font-family: var(--font-arabic) !important;
+    font-family: var(--font-arabic) ;
     font-size: 30px;
     line-height: 2.4;
     color: var(--quran-text);
@@ -595,7 +595,7 @@ body.dark-mode .audio-section {
     }
     
     .ayah-preview-bar {
-        height: 50px;
+        height: 30px;
         padding: 1px 2px;
     }
     
@@ -1347,7 +1347,7 @@ button {
     }
 
     #quran-content {
-        font-size: clamp(20px, 5.5vw, 25px) !important;
+        font-size: clamp(20px, 5.5vw, 25px);
         line-height: 2 !important;
     }
 
@@ -1446,7 +1446,7 @@ button {
     }
 
     .ayah-preview-bar {
-        min-height: 40px !important;
+        min-height: 30px !important;
         padding: 2px 6px !important;
     }
 
@@ -1553,3 +1553,53 @@ body:not(.dark-mode) .main-header .text-white {
     color: #ffffff !important;
 }
 
+/* ============================================================
+   ✂️ زر "اقطع هنا" بعرض شاشة الهاتف بالكامل وإخفاء شريط المعاينة
+   ============================================================ */
+@media (max-width: 768px) {
+    /* 1. إخفاء شريط عرض الآية السفلي على الهاتف لتوفير المساحة */
+    .ayah-preview-bar {
+        display: none !important;
+    }
+
+    /* 2. جعل صف التحكم يسمح بوضع زر القطع في سطر مستقل بعرض 100% */
+    .player-controls-row {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+    }
+
+    /* 3. زر "اقطع هنا" يأخذ 100% من عرض الشاشة في الأسفل مكان شريط الآية */
+    #cut-btn {
+        order: 99 !important; /* وضعه في آخر الصف لينزل تحت الأزرار مباشرة */
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        height: 48px !important;
+        margin-top: 4px !important;
+        border-radius: 12px !important;
+        font-size: 16px !important;
+        font-weight: bold !important;
+        justify-content: center !important;
+        background: linear-gradient(135deg, #dc2626, #ef4444) !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4) !important;
+    }
+
+    #cut-btn span {
+        display: inline !important;
+    }
+
+    /* زر "معاينة" يبقى في صف الأزرار العلوي بحجم مريح */
+    #preview-btn {
+        height: 32px !important;
+        padding: 0 10px !important;
+        font-size: 12px !important;
+    }
+}
+
+.bg-amber-500 {
+    --tw-bg-opacity: 1;
+    background-color: rgb(220, 38, 38) !important;
+}
