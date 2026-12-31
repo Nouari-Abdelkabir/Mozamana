@@ -46,7 +46,7 @@ jobs:
           cp icon.png resources/icon.png
           cp icon.png resources/icon-only.png
           cp icon.png resources/icon-foreground.png
-          npx capacitor-assets generate --android --iconBackgroundColor '#dc2626'
+          npx capacitor-assets generate --android --iconBackgroundColor '#00000000'
 
       - name: 7. إضافة صلاحيات التخزين في AndroidManifest.xml
         run: |
