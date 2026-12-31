@@ -65,16 +65,23 @@ const SavedMilestones = {};
 let selectedDirectoryHandle = null;
 
 // دالة مساعدة لكتابة الملف الفعلي في المجلد المختار على الهاتف (APK)
+// دالة مساعدة لكتابة الملف الفعلي في المجلد المختار على الهاتف (APK)
 async function writeSilentToPhoneFolder(surahNum, mushafId, reciterId, alignmentData) {
     if (!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem)) return null;
 
-    try {
-        const { Filesystem } = window.Capacitor.Plugins;
-        const baseFolder = localStorage.getItem('mozamana_custom_folder') || 'Mozamana/alignments';
-        const surahPadded = String(surahNum).padStart(3, '0');
-        const fullPath = `${baseFolder}/${mushafId}/${reciterId}/${surahPadded}.json`;
-        const json = JSON.stringify(alignmentData, null, 2);
+    const { Filesystem } = window.Capacitor.Plugins;
+    const baseFolder = localStorage.getItem('mozamana_custom_folder') || 'Mozamana/alignments';
+    const surahPadded = String(surahNum).padStart(3, '0');
+    const fullPath = `${baseFolder}/${mushafId}/${reciterId}/${surahPadded}.json`;
+    const json = JSON.stringify(alignmentData, null, 2);
 
+    try {
+        // 1. طلب صلاحيات التخزين من نظام الأندرويد إذا لم تكن ممنوحة بعد
+        if (Filesystem.requestPermissions) {
+            await Filesystem.requestPermissions();
+        }
+
+        // 2. المحاولة الأولى: الحفظ في مجلد المستندات العام (Documents)
         await Filesystem.writeFile({
             path: fullPath,
             data: json,
@@ -84,13 +91,28 @@ async function writeSilentToPhoneFolder(surahNum, mushafId, reciterId, alignment
         });
 
         localStorage.setItem('mozamana_auto_folder_enabled', 'true');
-        console.log(`📂 تم الحفظ التلقائي في المجلد: Documents/${fullPath}`);
         return `Documents/${fullPath}`;
     } catch (e) {
-        console.warn('تعذر الحفظ الصامت في المجلد:', e);
-        return null;
+        console.warn('فشل الحفظ في DOCUMENTS، جاري الحفظ في ذاكرة التطبيق الخاصة:', e);
+        try {
+            // 3. المحاولة البديلة المضمونة 100% على أندرويد 11-15: مجلد التطبيق الخاص (DATA)
+            await Filesystem.writeFile({
+                path: fullPath,
+                data: json,
+                directory: 'DATA',
+                encoding: 'utf8',
+                recursive: true
+            });
+
+            localStorage.setItem('mozamana_auto_folder_enabled', 'true');
+            return `Android/data/com.nouari.mozamana/files/${fullPath}`;
+        } catch (err2) {
+            console.error('فشل الحفظ البديل:', err2);
+            return null;
+        }
     }
 }
+
 
 // ============================================================
 // 2. حفظ توقيتات (ذكي على 3 مراحل + تلقائي في مجلد الهاتف)
