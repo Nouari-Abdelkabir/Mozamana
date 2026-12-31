@@ -398,7 +398,7 @@ function redrawSegments() {
 }
 
 
-async function saveTimingToServer() {
+async function saveTimingToServer(isManual = false) {
     if (!UIState.currentMushafId || !UIState.currentReciterId || !UIState.currentSurahNum) {
         return { status: 'error', message: 'بيانات ناقصة' };
     }
@@ -426,13 +426,17 @@ async function saveTimingToServer() {
         UIState.currentSurahNum,
         UIState.currentMushafId,
         UIState.currentReciterId,
-        alignmentData
+        alignmentData,
+        isManual // ✅ تمرير حالة الحفظ (يدوي أم تلقائي على 3 مراحل)
     );
     
     if (result.status === 'saved') {
         TimingState.isDirty = false;
         updateSaveStatus();
-        showSaveNotification('✅ تم الحفظ بنجاح');
+        // إظهار إشعار الحفظ فقط إذا تم الحفظ الفعلي (عند 33% أو 66% أو 100% أو الحفظ اليدوي)
+        if (!result.skipped) {
+            showSaveNotification('✅ تم الحفظ بنجاح');
+        }
         ViewerState.currentAlignment = alignmentData;
     } else {
         showSaveNotification('❌ فشل الحفظ', 'error');
@@ -440,6 +444,7 @@ async function saveTimingToServer() {
     
     return result;
 }
+
 
 // ============================================================
 // تنبيه بصري للحفظ
@@ -572,20 +577,21 @@ function bindTimingControls() {
         console.warn('⚠️ زر القطع غير موجود');
     }
     
-    // زر الحفظ اليدوي
+        // زر الحفظ اليدوي
     const saveBtn = document.getElementById('save-now-btn');
     if (saveBtn) {
         saveBtn.addEventListener('click', async () => {
-            console.log('🖱️ نقر على [حفظ]');
-            const result = await saveTimingToServer();
+            console.log('🖱️ نقر على [حفظ يدوي]');
+            const result = await saveTimingToServer(true); // ✅ true = حفظ فوري في الذاكرة والمجلد
             if (result && result.status === 'saved') {
-                console.log('✅ تم الحفظ:', result.path);
+                console.log('✅ تم الحفظ اليدوي:', result.path);
             } else {
                 console.error('❌ فشل الحفظ:', result);
             }
         });
         console.log('✅ تم ربط زر الحفظ');
     }
+
     
     // السابقة / التالية
     const prevBtn = document.getElementById('prev-ayah-btn');

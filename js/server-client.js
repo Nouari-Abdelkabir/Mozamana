@@ -59,28 +59,91 @@ async function fetchAlignment(surahNum, mushafId, reciterId) {
 }
 
 // ============================================================
-// 2. حفظ توقيتات (تلقائي ويدوي)
+// تتبع مراحل الحفظ الثلاث لكل سورة (33%, 66%, 100%)
 // ============================================================
-async function saveAlignment(surahNum, mushafId, reciterId, alignmentData) {
+
+const SavedMilestones = {};
+
+// دالة مساعدة لكتابة الملف الفعلي في مجلد Documents/Mozamana/alignments/... بدون فتح نافذة المشاركة
+async function writeSilentToPhoneFolder(surahNum, mushafId, reciterId, alignmentData) {
+    if (!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem)) return false;
+
+    try {
+        const { Filesystem } = window.Capacitor.Plugins;
+        const surahPadded = String(surahNum).padStart(3, '0');
+        const fullPath = `Mozamana/alignments/${mushafId}/${reciterId}/${surahPadded}.json`;
+        const json = JSON.stringify(alignmentData, null, 2);
+
+        await Filesystem.writeFile({
+            path: fullPath,
+            data: json,
+            directory: 'DOCUMENTS',
+            encoding: 'utf8',
+            recursive: true
+        });
+
+        // تذكر أن مجلد الحفظ مفعّل تلقائياً لباقي السور
+        localStorage.setItem('mozamana_auto_folder_enabled', 'true');
+        console.log(`📂 تم الحفظ التلقائي في المجلد: Documents/${fullPath}`);
+        return true;
+    } catch (e) {
+        console.warn('تعذر الحفظ الصامت في المجلد:', e);
+        return false;
+    }
+}
+
+// ============================================================
+// 2. حفظ توقيتات (ذكي على 3 مراحل + تلقائي في مجلد الهاتف)
+// ============================================================
+async function saveAlignment(surahNum, mushafId, reciterId, alignmentData, isManual = false) {
     const surahPadded = String(surahNum).padStart(3, '0');
     alignmentData.updated_at = new Date().toISOString();
 
-    // 📱 وضع الهاتف (APK): الحفظ الفوري في ذاكرة الهاتف
     if (IS_MOBILE_APP) {
+        const key = getStorageKey(mushafId, reciterId, surahPadded);
+
+        // حساب نسبة التقدم في السورة (من 0 إلى 1)
+        const ayahs = alignmentData.ayahs || [];
+        const fixedCount = ayahs.filter(a => a.fixed === true).length;
+        const progress = ayahs.length > 0 ? (fixedCount / ayahs.length) : 0;
+
+        // تحديد المرحلة الحالية (1 = الثلث الأول، 2 = الثلث الثاني، 3 = الاكتمال)
+        let stage = 0;
+        if (progress >= 0.99) stage = 3;
+        else if (progress >= 0.66) stage = 2;
+        else if (progress >= 0.33) stage = 1;
+
+        const milestoneKey = `${mushafId}_${reciterId}_${surahPadded}`;
+        const lastSavedStage = SavedMilestones[milestoneKey] || 0;
+
+        // إذا لم يكن حفظاً يدوياً ولم نصل لمرحلة جديدة (33% / 66% / 100%)، نؤجل الكتابة لتخفيف الحمل
+         if (!isManual && stage <= lastSavedStage) {
+            return { status: 'saved', skipped: true, message: 'بانتظار المرحلة التالية للحفظ' };
+        }
+
         try {
-            const key = getStorageKey(mushafId, reciterId, surahPadded);
+            // 1. الحفظ في ذاكرة التطبيق الداخلية
             localStorage.setItem(key, JSON.stringify(alignmentData));
-            
-            const virtualPath = `Documents/Mozamana/alignments/${mushafId}/${reciterId}/${surahPadded}.json`;
-            console.log(`📱 تم الحفظ في الهاتف: ${virtualPath}`);
-            
-            return { status: 'saved', path: virtualPath };
+            if (stage > lastSavedStage) {
+                SavedMilestones[milestoneKey] = stage;
+            }
+
+            // 2. إذا كان الحفظ في مجلد الهاتف مفعلاً مسبقاً، اكتب الملف تلقائياً في مساره
+            const autoFolder = localStorage.getItem('mozamana_auto_folder_enabled') === 'true';
+            if (autoFolder || isManual) {
+                await writeSilentToPhoneFolder(surahNum, mushafId, reciterId, alignmentData);
+            }
+
+            return {
+                status: 'saved',
+                path: `Documents/Mozamana/alignments/${mushafId}/${reciterId}/${surahPadded}.json`
+            };
         } catch (error) {
-            return { status: 'error', message: 'امتلاء ذاكرة التخزين المؤقت: ' + error.message };
+            return { status: 'error', message: error.message };
         }
     }
 
-    // 💻 وضع الحاسوب (Python Server)
+    // وضع الحاسوب (Python Server)
     const url = `${SERVER_BASE_URL}/api/alignment/${mushafId}/${reciterId}/${surahPadded}`;
     try {
         const response = await fetch(url, {

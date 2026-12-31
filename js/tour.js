@@ -116,6 +116,11 @@ function stopTour() {
     document.querySelectorAll('.tour-highlight').forEach(el => {
         el.classList.remove('tour-highlight');
     });
+
+    // على الهاتف: أغلق نافذة الإعدادات عند إنهاء الجولة
+    if (window.innerWidth <= 768) {
+        document.querySelector('.sidebar')?.classList.remove('mobile-open');
+    }
     
     console.log('⏹️ إيقاف الجولة');
 }
@@ -128,15 +133,29 @@ function showTourStep(index) {
     
     tourCurrentStep = index;
     const step = TOUR_STEPS[index];
+
+    // 📱 على الهاتف: افتح نافذة الإعدادات في الخطوات الأولى وأغلقها في خطوات المشغل
+    if (window.innerWidth <= 768) {
+        const sidebar = document.querySelector('.sidebar');
+        if (sidebar) {
+            const isSidebarStep = ['#mushaf-select', '#reciter-select', '#surah-select', '#source-server-tab', '#source-local-tab', '#alignment-status', '#generate-alignment-btn'].includes(step.selector);
+            if (isSidebarStep) {
+                sidebar.classList.add('mobile-open');
+            } else {
+                sidebar.classList.remove('mobile-open');
+            }
+        }
+    }
     
     // ابحث عن العنصر
     const targetEl = document.querySelector(step.selector);
     
     if (!targetEl) {
         console.warn(`⚠️ العنصر ${step.selector} غير موجود`);
-        // تجاوز للخطوة التالية
         if (index < TOUR_STEPS.length - 1) {
             showTourStep(index + 1);
+        } else {
+            stopTour();
         }
         return;
     }
@@ -156,8 +175,10 @@ function showTourStep(index) {
     document.getElementById('tour-title').textContent = step.title;
     document.getElementById('tour-description').textContent = step.description;
     
-    // موضع النافذة
-    positionTourPopup(targetEl, step.position || 'bottom');
+    // انتظر لحظة قصيرة لفتح/إغلاق القائمة على الهاتف ثم احسب موضع النافذة
+    setTimeout(() => {
+        positionTourPopup(targetEl, step.position || 'bottom');
+    }, 60);
     
     // حدّث الأزرار
     const prevBtn = document.getElementById('tour-prev-btn');
@@ -177,10 +198,7 @@ function showTourStep(index) {
         `;
     }
     
-    // حدّث النقاط
     updateTourDots();
-    
-    // أعد إنشاء الأيقونات
     lucide.createIcons();
 }
 
@@ -190,47 +208,61 @@ function showTourStep(index) {
 function positionTourPopup(targetEl, position) {
     const popup = document.getElementById('tour-popup');
     const rect = targetEl.getBoundingClientRect();
-    const popupWidth = 380;
-    const popupHeight = 200;
+    const isMobile = window.innerWidth <= 768;
+    const popupWidth = isMobile ? Math.min(340, window.innerWidth - 20) : 380;
+    const popupHeight = popup.offsetHeight || 190;
     const gap = 12;
+
+    popup.style.width = `${popupWidth}px`;
+    popup.style.zIndex = '10002'; // أعلى من نافذة الإعدادات (9999)
     
     let top, left;
     
-    // احسب الموضع
-    switch (position) {
-        case 'top':
-            top = rect.top - popupHeight - gap + window.scrollY;
-            left = rect.left + rect.width / 2 - popupWidth / 2 + window.scrollX;
-            break;
-        case 'bottom':
-            top = rect.bottom + gap + window.scrollY;
-            left = rect.left + rect.width / 2 - popupWidth / 2 + window.scrollX;
-            break;
-        case 'left':
-            top = rect.top + rect.height / 2 - popupHeight / 2 + window.scrollY;
-            left = rect.left - popupWidth - gap + window.scrollX;
-            break;
-        case 'right':
-            top = rect.top + rect.height / 2 - popupHeight / 2 + window.scrollY;
-            left = rect.right + gap + window.scrollX;
-            break;
-        default:
-            top = rect.bottom + gap + window.scrollY;
-            left = rect.left + window.scrollX;
+    if (isMobile) {
+        // على الهاتف: توسيط أفقي ووضع النافذة أسفل العنصر أو أعلاه حسب المساحة المتاحة
+        left = (window.innerWidth - popupWidth) / 2;
+        if (rect.top > window.innerHeight / 2) {
+            top = Math.max(12, rect.top - popupHeight - gap);
+        } else {
+            top = Math.min(window.innerHeight - popupHeight - 12, rect.bottom + gap);
+        }
+    } else {
+        // على الحاسوب: نفس التموضع الأصلي تماماً
+        switch (position) {
+            case 'top':
+                top = rect.top - popupHeight - gap + window.scrollY;
+                left = rect.left + rect.width / 2 - popupWidth / 2 + window.scrollX;
+                break;
+            case 'bottom':
+                top = rect.bottom + gap + window.scrollY;
+                left = rect.left + rect.width / 2 - popupWidth / 2 + window.scrollX;
+                break;
+            case 'left':
+                top = rect.top + rect.height / 2 - popupHeight / 2 + window.scrollY;
+                left = rect.left - popupWidth - gap + window.scrollX;
+                break;
+            case 'right':
+                top = rect.top + rect.height / 2 - popupHeight / 2 + window.scrollY;
+                left = rect.right + gap + window.scrollX;
+                break;
+            default:
+                top = rect.bottom + gap + window.scrollY;
+                left = rect.left + window.scrollX;
+        }
+        
+        const minLeft = 10;
+        const maxLeft = window.innerWidth - popupWidth - 10;
+        const minTop = 10;
+        const maxTop = window.innerHeight - popupHeight - 10 + window.scrollY;
+        
+        left = Math.max(minLeft, Math.min(maxLeft, left));
+        top = Math.max(minTop, Math.min(maxTop, top));
     }
-    
-    // اضبط الحدود (لا تخرج عن الشاشة)
-    const minLeft = 10;
-    const maxLeft = window.innerWidth - popupWidth - 10;
-    const minTop = 10;
-    const maxTop = window.innerHeight - popupHeight - 10 + window.scrollY;
-    
-    left = Math.max(minLeft, Math.min(maxLeft, left));
-    top = Math.max(minTop, Math.min(maxTop, top));
     
     popup.style.top = `${top}px`;
     popup.style.left = `${left}px`;
 }
+
 
 // ============================================================
 // نقاط التقدم
