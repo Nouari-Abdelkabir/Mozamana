@@ -61,17 +61,18 @@ async function fetchAlignment(surahNum, mushafId, reciterId) {
 // ============================================================
 // تتبع مراحل الحفظ الثلاث لكل سورة (33%, 66%, 100%)
 // ============================================================
-
 const SavedMilestones = {};
+let selectedDirectoryHandle = null;
 
-// دالة مساعدة لكتابة الملف الفعلي في مجلد Documents/Mozamana/alignments/... بدون فتح نافذة المشاركة
+// دالة مساعدة لكتابة الملف الفعلي في المجلد المختار على الهاتف (APK)
 async function writeSilentToPhoneFolder(surahNum, mushafId, reciterId, alignmentData) {
-    if (!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem)) return false;
+    if (!(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem)) return null;
 
     try {
         const { Filesystem } = window.Capacitor.Plugins;
+        const baseFolder = localStorage.getItem('mozamana_custom_folder') || 'Mozamana/alignments';
         const surahPadded = String(surahNum).padStart(3, '0');
-        const fullPath = `Mozamana/alignments/${mushafId}/${reciterId}/${surahPadded}.json`;
+        const fullPath = `${baseFolder}/${mushafId}/${reciterId}/${surahPadded}.json`;
         const json = JSON.stringify(alignmentData, null, 2);
 
         await Filesystem.writeFile({
@@ -82,13 +83,12 @@ async function writeSilentToPhoneFolder(surahNum, mushafId, reciterId, alignment
             recursive: true
         });
 
-        // تذكر أن مجلد الحفظ مفعّل تلقائياً لباقي السور
         localStorage.setItem('mozamana_auto_folder_enabled', 'true');
         console.log(`📂 تم الحفظ التلقائي في المجلد: Documents/${fullPath}`);
-        return true;
+        return `Documents/${fullPath}`;
     } catch (e) {
         console.warn('تعذر الحفظ الصامت في المجلد:', e);
-        return false;
+        return null;
     }
 }
 
@@ -284,33 +284,79 @@ async function verifyAudioUrl(url) {
 }
 
 // ============================================================
-// 7. حفظ في مجلد (يعمل محلياً على الحاسوب والهاتف لجميع المستخدمين)
+// 7. حفظ في مجلد (يختار المجلد أول مرة ثم يحفظ تلقائياً بداخله)
 // ============================================================
 async function saveToFolder(surahNum, mushafId, reciterId) {
-    // 📱 على الهاتف أو الويب العام: يقوم بتصدير وحفظ الملف مباشرة باسم 002.json
-    if (IS_MOBILE_APP) {
-        const res = await exportAlignment(surahNum, mushafId, reciterId);
-        if (res.status === 'exported') {
-            return { 
-                status: 'saved', 
-                path: res.path || `${String(surahNum).padStart(3, '0')}.json (في مجلد التنزيلات أو المستندات)` 
-            };
-        }
-        return res;
-    }
-
-    // 💻 على الحاسوب المحلي (Python Server): يبقى كما هو 100%
+    const surahPadded = String(surahNum).padStart(3, '0');
     const result = await fetchAlignment(surahNum, mushafId, reciterId);
     if (result.status !== 'found') {
         return { status: 'error', message: 'لا توجد توقيتات' };
     }
 
+    // 1. إذا كنا داخل تطبيق الأندرويد المثبت (APK)
+    if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+        let baseFolder = localStorage.getItem('mozamana_custom_folder');
+        
+        // في أول مرة فقط: اسأل المستخدم عن مسار المجلد داخل Documents واحفظ اختياره
+        if (!baseFolder) {
+            const chosen = prompt(
+                'اختر اسم مسار المجلد داخل مجلد المستندات (Documents) في هاتفك للحفظ التلقائي مستقبلاً:',
+                'Mozamana/alignments'
+            );
+            if (!chosen || !chosen.trim()) {
+                return { status: 'cancelled' };
+            }
+            baseFolder = chosen.trim().replace(/^\/+|\/+$/g, '');
+            localStorage.setItem('mozamana_custom_folder', baseFolder);
+        }
+
+        const savedPath = await writeSilentToPhoneFolder(surahNum, mushafId, reciterId, result.data);
+        if (savedPath) {
+            return { status: 'saved', path: savedPath };
+        }
+        return { status: 'error', message: 'تعذر الوصول لذاكرة الهاتف، تأكد من صلاحيات التخزين' };
+    }
+
+    // 2. إذا كان المتصفح يدعم اختيار المجلد الفعلي (مثل الحاسوب أو متصفح يدعم File System API)
+    if (IS_MOBILE_APP && 'showDirectoryPicker' in window) {
+        try {
+            if (!selectedDirectoryHandle) {
+                selectedDirectoryHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+            }
+            const mushafDir = await selectedDirectoryHandle.getDirectoryHandle(mushafId, { create: true });
+            const reciterDir = await mushafDir.getDirectoryHandle(reciterId, { create: true });
+            const fileHandle = await reciterDir.getFileHandle(`${surahPadded}.json`, { create: true });
+            
+            const writable = await fileHandle.createWritable();
+            await writable.write(JSON.stringify(result.data, null, 2));
+            await writable.close();
+
+            return {
+                status: 'saved',
+                path: `${selectedDirectoryHandle.name}/${mushafId}/${reciterId}/${surahPadded}.json`
+            };
+        } catch (err) {
+            if (err.name === 'AbortError') return { status: 'cancelled' };
+            console.warn('فشل اختيار المجلد عبر المتصفح:', err);
+        }
+    }
+
+    // 3. متصفح هاتف عادي (Chrome Mobile)
+    if (IS_MOBILE_APP) {
+        const expectedPath = `alignments/${mushafId}/${reciterId}/${surahPadded}.json`;
+        await exportAlignment(surahNum, mushafId, reciterId);
+        return {
+            status: 'saved',
+            path: `${expectedPath}\n(تم تنزيل ${surahPadded}.json؛ استخدم تطبيق APK للحفظ التلقائي داخل المجلد)`
+        };
+    }
+
+    // 4. الحاسوب المحلي (Python Server)
     return {
         status: 'saved',
-        path: `alignments/${mushafId}/${reciterId}/${String(surahNum).padStart(3, '0')}.json`
+        path: `alignments/${mushafId}/${reciterId}/${surahPadded}.json`
     };
 }
-
 
 // ============================================================
 // تصدير الدوال
